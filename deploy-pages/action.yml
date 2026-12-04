@@ -24,43 +24,43 @@ runs:
   steps:
     - name: Deploy
       shell: bash
+      env:
+        SITE_PATH: ${{ inputs.site_path }}
+        TARGET_BRANCH: ${{ inputs.target_branch }}
+        GIT_USER: ${{ inputs.git_user }}
+        GIT_EMAIL: ${{ inputs.git_email }}
       run: |
-        set -e
+        set -euo pipefail
 
-        SITE_PATH="${{ inputs.site_path }}"
-        TARGET_BRANCH="${{ inputs.target_branch }}"
+        if [[ ! -d "$SITE_PATH" ]]; then
+          echo "Site directory does not exist: $SITE_PATH" >&2
+          exit 1
+        fi
 
-        git config --global user.email "${{ inputs.git_email }}"
-        git config --global user.name "${{ inputs.git_user }}"
+        git check-ref-format --branch "$TARGET_BRANCH" >/dev/null
 
-        echo "Preparing build output"
+        DEPLOY_DIR="$(mktemp -d)"
+        trap 'rm -rf -- "$DEPLOY_DIR"' EXIT
+        cp -a -- "$SITE_PATH"/. "$DEPLOY_DIR"/
+        find "$DEPLOY_DIR" -name .git -prune -exec rm -rf -- {} +
 
-        rm -rf /tmp/site-build
-        mkdir -p /tmp/site-build
+        if git show-ref --quiet --verify "refs/heads/$TARGET_BRANCH"; then
+          git checkout "$TARGET_BRANCH"
+        else
+          git checkout --orphan "$TARGET_BRANCH"
+        fi
 
-        cp -a "$SITE_PATH"/. /tmp/site-build/
+        git rm -rf --ignore-unmatch .
+        git clean -ffdx
 
-        echo "Switching to $TARGET_BRANCH branch"
-
-        git checkout --orphan "$TARGET_BRANCH" || git checkout "$TARGET_BRANCH"
-        git rm -rf . || true
-        git clean -fdx
-
-        echo "Copying build files"
-        cp -a /tmp/site-build/. .
-
-        echo "Detecting nested git repositories"
-
-        find . -type d -name ".git" -not -path "./.git" | while read gitdir; do
-          repo=$(dirname "$gitdir")
-          echo "Removing embedded repository: $repo"
-          rm -rf "$repo"
-        done
-
+        cp -a -- "$DEPLOY_DIR"/. .
         touch .nojekyll
-
         git add -A
 
-        git commit -m "Deploy to $TARGET_BRANCH" || echo "No changes to commit"
-
+        if git diff --cached --quiet; then
+          echo "No changes to commit"
+        else
+          git -c user.name="$GIT_USER" -c user.email="$GIT_EMAIL" \
+            commit -m "Deploy to $TARGET_BRANCH"
+        fi
         git push --force origin "$TARGET_BRANCH"
