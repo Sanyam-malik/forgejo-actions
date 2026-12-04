@@ -436,6 +436,7 @@ should use `setup-cache`.
 ---
 
 ### Additional Utilities (`utils/`)
+* **`detect-domain`**: Extract the protocol, hostname, root domain, subdomain, and port from a URL.
 * **`get-latest-release`**: Fetch latest release assets from GitHub, GitLab, Gitea, Forgejo, or OneDev.
 * **`get-latest-tag`**: Fetch the latest tag from any supported provider using git.
 * **`get-release`**: Fetch a selected release (or the latest release by default).
@@ -504,6 +505,7 @@ actions/
  ├ setup-python
  ├ setup-trivy
  └ utils
+      ├ detect-domain
       ├ detect-pkg-cache
       ├ get-latest-release
       ├ get-latest-tag

@@ -1,0 +1,38 @@
+name: Detect Domain
+description: Extract the protocol, host, root domain, subdomain, and port from a URL
+
+inputs:
+  server_url:
+    description: HTTP or HTTPS URL, or hostname, to parse
+    required: false
+    default: ${{ github.server_url }}
+
+outputs:
+  protocol:
+    description: URL protocol (http or https), or empty if omitted
+    value: ${{ steps.detect.outputs.protocol }}
+  domain:
+    description: Full hostname, without brackets or port
+    value: ${{ steps.detect.outputs.domain }}
+  root_domain:
+    description: Last two hostname labels, or the entire single-label hostname or IP address
+    value: ${{ steps.detect.outputs.root_domain }}
+  subdomain:
+    description: Hostname labels preceding the root domain
+    value: ${{ steps.detect.outputs.subdomain }}
+  port:
+    description: Explicit URL port, or empty if omitted
+    value: ${{ steps.detect.outputs.port }}
+
+runs:
+  using: composite
+  steps:
+    - id: detect
+      name: Detect URL components
+      shell: bash
+      env:
+        SERVER_URL: ${{ inputs.server_url }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        bash "${{ github.action_path }}/scripts/detect-domain.sh"

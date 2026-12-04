@@ -25,6 +25,9 @@ env:
 This action has no inputs. It uses an existing `PKG_CACHE` environment value
 when present; otherwise it derives `https://pkg-cache.<root-domain>` from
 `github.server_url`.
+It uses the shared [`detect-domain`](../utils/detect-domain/) parser; its
+root-domain heuristic takes the last two hostname labels and does not consult
+the public suffix list. An IPv6 server URL requires an explicit `PKG_CACHE`.
 
 ## Behavior and requirements
 

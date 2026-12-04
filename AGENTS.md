@@ -45,6 +45,7 @@ forgejo-actions/
 ├── setup-python/              # Python runtime installer
 ├── setup-trivy/              # Trivy security tool installer
 ├── utils/                    # Common helper composite actions
+│   ├── detect-domain/        # Shared URL and domain parsing utility
 │   ├── detect-pkg-cache/     # Legacy cache-host detection utility
 │   ├── get-latest-release/   # Fetch latest release assets across providers
 │   ├── get-latest-tag/       # Fetch latest git tag across providers

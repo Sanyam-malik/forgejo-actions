@@ -15,22 +15,23 @@ outputs:
 runs:
   using: composite
   steps:
+    - id: domain
+      name: Detect cache domain
+      uses: ${{ github.action_repository }}/utils/detect-domain@${{ github.action_ref }}
+      with:
+        server_url: ${{ inputs.server_url }}
+
     - id: detect
+      name: Derive package cache hostname
       shell: bash
       env:
-        SERVER_URL: ${{ inputs.server_url }}
+        ROOT_DOMAIN: ${{ steps.domain.outputs.root_domain }}
       run: |
         set -euo pipefail
 
-        DOMAIN="${SERVER_URL#https://}"
-        DOMAIN="${DOMAIN#http://}"
-        DOMAIN="${DOMAIN%%/*}"
-        DOMAIN="${DOMAIN%%:*}"
-
-        if [[ "$DOMAIN" == *.* ]]; then
-          ROOT_DOMAIN="$(printf '%s\n' "$DOMAIN" | awk -F. '{print $(NF-1)"."$NF}')"
-        else
-          ROOT_DOMAIN="$DOMAIN"
+        if [[ "$ROOT_DOMAIN" == *:* ]]; then
+          echo "Cannot derive a package cache hostname from an IPv6 address." >&2
+          exit 1
         fi
         PKG_CACHE="pkg-cache.${ROOT_DOMAIN}"
 

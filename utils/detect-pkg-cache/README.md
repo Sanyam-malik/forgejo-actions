@@ -1,6 +1,9 @@
 # Detect Package Cache
 
 Compatibility utility that derives a package-cache hostname from a server URL.
+It uses the shared [`detect-domain`](../detect-domain/) parser, whose
+root-domain heuristic takes the last two hostname labels and does not consult
+the public suffix list. IPv6 server URLs cannot be used to derive a cache host.
 For new workflows, prefer [`setup-cache`](../../setup-cache/), which performs
 this detection automatically, configures system repositories, and exports the
 normalized result as `PKG_CACHE` for all subsequent actions.
