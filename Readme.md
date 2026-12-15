@@ -60,6 +60,7 @@ Deploy static site content to a `gh-pages` branch.
 **Features:**
 * Cleans orphan deployment branch
 * Prevents nested git repositories
+* Uses a temporary clone, leaving the current checkout untouched
 * Configurable build output directory
 
 ```yaml

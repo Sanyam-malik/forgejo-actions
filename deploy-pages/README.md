@@ -27,4 +27,5 @@ steps:
 ## Behavior and requirements
 
 - Runs as a vendor-neutral composite action on the current CI runner.
+- Deploys from a temporary clone and leaves the original checkout untouched.
 - Required inputs must be supplied; they have no declared defaults.

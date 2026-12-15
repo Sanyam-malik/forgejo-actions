@@ -39,28 +39,41 @@ runs:
 
         git check-ref-format --branch "$TARGET_BRANCH" >/dev/null
 
-        DEPLOY_DIR="$(mktemp -d)"
-        trap 'rm -rf -- "$DEPLOY_DIR"' EXIT
-        cp -a -- "$SITE_PATH"/. "$DEPLOY_DIR"/
-        find "$DEPLOY_DIR" -name .git -prune -exec rm -rf -- {} +
+        SOURCE_ROOT="$(git rev-parse --show-toplevel)"
+        REMOTE_URL="$(git -C "$SOURCE_ROOT" remote get-url origin)"
+        WORK_DIR="$(mktemp -d)"
+        trap 'rm -rf -- "$WORK_DIR"' EXIT
+        SITE_COPY="$WORK_DIR/site"
+        REPO_DIR="$WORK_DIR/repo"
+        mkdir -p "$SITE_COPY"
+        cp -a -- "$SITE_PATH"/. "$SITE_COPY"/
+        find "$SITE_COPY" -name .git -prune -exec rm -rf -- {} +
 
-        if git show-ref --quiet --verify "refs/heads/$TARGET_BRANCH"; then
-          git checkout "$TARGET_BRANCH"
+        AUTH_HEADER="$(git -C "$SOURCE_ROOT" config --get-urlmatch http.extraheader "$REMOTE_URL" || true)"
+        if [[ -n "$AUTH_HEADER" ]]; then
+          git -c http.extraheader="$AUTH_HEADER" clone "$REMOTE_URL" "$REPO_DIR"
+          git -C "$REPO_DIR" config http.extraheader "$AUTH_HEADER"
         else
-          git checkout --orphan "$TARGET_BRANCH"
+          git clone "$REMOTE_URL" "$REPO_DIR"
         fi
 
-        git rm -rf --ignore-unmatch .
-        git clean -ffdx
+        if git -C "$REPO_DIR" show-ref --quiet --verify "refs/remotes/origin/$TARGET_BRANCH"; then
+          git -C "$REPO_DIR" checkout -B "$TARGET_BRANCH" "origin/$TARGET_BRANCH"
+        else
+          git -C "$REPO_DIR" checkout --orphan "$TARGET_BRANCH"
+        fi
 
-        cp -a -- "$DEPLOY_DIR"/. .
-        touch .nojekyll
-        git add -A
+        git -C "$REPO_DIR" rm -rf --ignore-unmatch .
+        git -C "$REPO_DIR" clean -ffdx
 
-        if git diff --cached --quiet; then
+        cp -a -- "$SITE_COPY"/. "$REPO_DIR"/
+        touch "$REPO_DIR/.nojekyll"
+        git -C "$REPO_DIR" add -A
+
+        if git -C "$REPO_DIR" diff --cached --quiet; then
           echo "No changes to commit"
         else
-          git -c user.name="$GIT_USER" -c user.email="$GIT_EMAIL" \
+          git -C "$REPO_DIR" -c user.name="$GIT_USER" -c user.email="$GIT_EMAIL" \
             commit -m "Deploy to $TARGET_BRANCH"
         fi
-        git push --force origin "$TARGET_BRANCH"
+        git -C "$REPO_DIR" push --force origin "$TARGET_BRANCH"
